@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Snake and Ladder Game</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <h1>Snake & Ladder</h1>
+
+    <div class="game-container">
+        <!-- Game Board -->
+        <div id="board"></div>
+
+        <!-- Controls Panel -->
+        <div class="controls">
+            <div class="status-box">
+                <h3>Game Status</h3>
+                <div id="turn-display" class="player-turn">Player 1's Turn</div>
+                <div class="dice-display" id="dice-value">-</div>
+                <button id="roll-btn" onclick="rollDice()">Roll Dice</button>
+            </div>
+
+            <div class="legend">
+                <p><span style="background: #d90429;"></span>Player 1 (Red)</p>
+                <p><span style="background: #3a86ff;"></span>Player 2 (Blue)</p>
+                <br>
+                <p><strong>Ladders:</strong> 2->38, 7->14, 8->31, 21->42, 28->84, 51->67, 71->91, 80->100</p>
+                <p><strong>Snakes:</strong> 17->7, 54->34, 62->19, 64->60, 87->24, 93->73, 95->75, 99->78</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const board = document.getElementById('board');
+        const rollBtn = document.getElementById('roll-btn');
+        const diceDisplay = document.getElementById('dice-value');
+        const turnDisplay = document.getElementById('turn-display');
+
+        const snakesAndLadders = {
+            2: 38, 7: 14, 8: 31, 21: 42, 28: 84, 51: 67, 71: 91, 80: 100,
+            17: 7, 54: 34, 62: 19, 64: 60, 87: 24, 93: 73, 95: 75, 99: 78
+        };
+
+        let players = [
+            { id: 1, pos: 0, color: '#d90429' },
+            { id: 2, pos: 0, color: '#3a86ff' }
+        ];
+        let currentPlayerIndex = 0;
+        let isGameOver = false;
+
+        function createBoard() {
+            let cells = [];
+            for (let row = 9; row >= 0; row--) {
+                let rowCells = [];
+                for (let col = 0; col < 10; col++) {
+                    let cellNum;
+                    if (row % 2 === 1) {
+                        cellNum = row * 10 + (10 - col);
+                    } else {
+                        cellNum = row * 10 + col + 1;
+                    }
+                    rowCells.push(cellNum);
+                }
+                cells.push(...rowCells);
+            }
+
+            cells.forEach(num => {
+                const cell = document.createElement('div');
+                cell.classList.add('cell');
+                cell.id = `cell-${num}`;
+                cell.innerHTML = `<span>${num}</span>`;
+                
+                if (snakesAndLadders[num]) {
+                    if (snakesAndLadders[num] > num) {
+                        cell.style.color = '#2b9348'; 
+                    } else {
+                        cell.style.color = '#ae2012'; 
+                    }
+                }
+                
+                board.appendChild(cell);
+            });
+        }
+
+        function updateTokens() {
+            document.querySelectorAll('.token').forEach(t => t.remove());
+
+            players.forEach(player => {
+                if (player.pos > 0) {
+                    const cell = document.getElementById(`cell-${player.pos}`);
+                    if (cell) {
+                        const token = document.createElement('div');
+                        token.classList.add('token');
+                        token.id = `token-${player.id}`;
+                        token.style.backgroundColor = player.color;
+                        cell.appendChild(token);
+                    }
+                }
+            });
+        }
+
+        function rollDice() {
+            if (isGameOver) return;
+
+            rollBtn.disabled = true;
+            let diceRoll = Math.floor(Math.random() * 6) + 1;
+            diceDisplay.textContent = diceRoll;
+
+            let player = players[currentPlayerIndex];
+            let newPos = player.pos + diceRoll;
+
+            if (newPos <= 100) {
+                player.pos = newPos;
+                
+                if (snakesAndLadders[player.pos]) {
+                    let oldPos = player.pos;
+                    player.pos = snakesAndLadders[player.pos];
+                    setTimeout(() => {
+                        let actionType = player.pos > oldPos ? 'Ladder climbed! 📈' : 'Bitten by a snake! 🐍';
+                        turnDisplay.textContent = `Player ${player.id}: ${actionType}`;
+                    }, 400);
+                }
+            }
+
+            updateTokens();
+
+            if (player.pos === 100) {
+                turnDisplay.textContent = `🎉 Player ${player.id} Wins the Game! 🎉`;
+                rollBtn.textContent = "Play Again";
+                rollBtn.onclick = resetGame;
+                rollBtn.disabled = false;
+                isGameOver = true;
+                return;
+            }
+
+            setTimeout(() => {
+                if (!isGameOver) {
+                    currentPlayerIndex = 1 - currentPlayerIndex;
+                    turnDisplay.textContent = `Player ${players[currentPlayerIndex].id}'s Turn`;
+                    rollBtn.disabled = false;
+                }
+            }, 1000);
+        }
+
+        function resetGame() {
+            players.forEach(p => p.pos = 0);
+            currentPlayerIndex = 0;
+            isGameOver = false;
+            diceDisplay.textContent = "-";
+            turnDisplay.textContent = "Player 1's Turn";
+            rollBtn.textContent = "Roll Dice";
+            rollBtn.onclick = rollDice;
+            updateTokens();
+        }
+
+        createBoard();
+    </script>
+</body>
+</html>
